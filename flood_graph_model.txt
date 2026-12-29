@@ -1,0 +1,94 @@
+GRAPH REPRESENTATION MODEL - FLOOD PUZZLE
+=========================================
+
+1. CELL GRAPH  G = (V, E)
+-------------------------
+V     : one vertex per grid cell, |V| = N = w * h
+        vertex id = y * w + x
+E     : undirected edges between cells that share a side (up/down/left/right)
+        |E| = w(h-1) + h(w-1)
+color : V -> {0 .. k-1}
+start : vertex 0 (top-left corner)
+
+
+2. REGION GRAPH  R  (compressed form of G)
+------------------------------------------
+Vertex : a maximal connected group of cells with the same colour
+Edge   : two regions that touch along at least one side
+Root   : the region containing vertex 0
+Note   : adjacent regions always have different colours
+
+
+3. MOVE
+-------
+Choose a colour c different from the root's colour.
+    a) Find all neighbours of the root that have colour c
+    b) Merge them into the root (edge contraction)
+    c) The root takes colour c and inherits their neighbours
+
+GOAL        : R has exactly one vertex
+OBJECTIVE   : reach the goal with the fewest moves
+LOWER BOUND : max( largest BFS distance from the root in R,
+                   number of colours outside the root )
+
+
+4. STATE-SPACE GRAPH (searched by backtracking)
+-----------------------------------------------
+Node       : one colouring of the region graph
+Edge       : one move (at most k-1 from each node)
+Start node : the initial grid
+Goal node  : any single-colour grid
+A solution is a path from the start node to a goal node.
+
+
+5. EXAMPLE (3 x 3, colours R, G, B, Y)
+--------------------------------------
+
+Grid            Cell ids
+R R G           0 1 2
+R B G           3 4 5
+Y B B           6 7 8
+
+Cell graph (adjacency list)
+    0: 1, 3
+    1: 0, 2, 4
+    2: 1, 5
+    3: 0, 4, 6
+    4: 1, 3, 5, 7
+    5: 2, 4, 8
+    6: 3, 7
+    7: 4, 6, 8
+    8: 5, 7
+
+Regions
+    A = {0,1,3}  Red   (root)
+    B = {2,5}    Green
+    C = {4,7,8}  Blue
+    D = {6}      Yellow
+
+Region graph
+          B (G)
+         /     \
+    A (R)------ C (B)
+         \     /
+          D (Y)
+
+    A: B, C, D
+    B: A, C
+    C: A, B, D
+    D: A, C
+
+Adjacency matrix
+        A  B  C  D
+    A   0  1  1  1
+    B   1  0  1  0
+    C   1  1  0  1
+    D   1  0  1  0
+
+Solution path
+    Start        : {A, B, C, D}   root = Red
+    Move 1: Blue : {AC, B, D}     root = Blue
+    Move 2: Green: {ACB, D}       root = Green
+    Move 3: Yellow: {ACBD}        solved
+
+Lower bound = max(1, 3) = 3, so 3 moves is optimal.
