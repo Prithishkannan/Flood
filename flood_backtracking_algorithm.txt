@@ -1,0 +1,86 @@
+FLOOD PUZZLE - BACKTRACKING ALGORITHM
+=====================================
+
+Region = the same-coloured cells connected to the top-left corner.
+Goal   = make the whole grid one colour in as few moves as possible.
+
+1. SOLVE
+--------
+SOLVE(grid):
+    best <- none
+    visited <- 0
+    BACKTRACK(grid, path = empty)
+    return best
+
+2. BACKTRACK
+------------
+BACKTRACK(grid, path):
+    if grid is one colour:
+        if best is none or length(path) < length(best):
+            best <- copy of path
+        return
+
+    if best is not none and visited >= 20000:
+        return
+    visited <- visited + 1
+
+    candidates <- empty list
+    for each colour c other than the corner colour:
+        next <- copy of grid
+        FLOOD_FILL(next, c)
+        if region of next is larger than region of grid:
+            add (c, next) to candidates
+
+    sort candidates by:
+        1. smaller distance to the farthest cell
+        2. fewer cells at that distance
+        3. larger region
+
+    for each (c, next) in candidates:
+        bound <- max(farthest distance in next,
+                     colours present outside next's region)
+        if best is not none and length(path) + 1 + bound >= length(best):
+            continue                      // prune
+        append c to path                  // choose
+        BACKTRACK(next, path)             // explore
+        remove last item from path        // backtrack
+
+The grid is never changed in place (each move works on a copy),
+so removing the last item from path is enough to undo a choice.
+
+3. GAME ACTIONS
+---------------
+history = list of game states, pos = index of the current state
+
+NEW_GAME():
+    grid <- random colours
+    movelimit <- length(SOLVE(grid)) + extra moves allowed
+    history <- [state of grid], pos <- 0
+
+PUSH(state):
+    delete all states after pos
+    append state to history, pos <- pos + 1
+
+MOVE(c):
+    if game is not complete and c differs from corner colour:
+        state <- copy of current state
+        FLOOD_FILL(state.grid, c)
+        state.moves <- state.moves + 1
+        PUSH(state)
+
+UNDO():     if pos > 0: pos <- pos - 1
+REDO():     if pos < last index: pos <- pos + 1
+RESTART():  PUSH(initial state)           // can be undone
+
+4. COMPLEXITY
+-------------
+N = cells, k = colours (at most 10), d = search depth,
+B = visit limit (20000)
+
+One position            : O(k * N)
+Without the limit       : O((k-1)^d * N)   exponential
+With the limit          : O((B + d) * k * N)
+Solver space            : O(d * k * N)
+
+The result is the shortest solution only if the search finishes
+before reaching the limit.
